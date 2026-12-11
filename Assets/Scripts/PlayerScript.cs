@@ -4,13 +4,12 @@ using UnityEngine.InputSystem;
 public class PlayerScript : MonoBehaviour
 {
 //variables
-    private Vector2 moveVector; //This is the vector needed for detecting the direction the player wants to move.
-    private Vector2 lookVector; //this is the vector needed for detecting the direction the player want to look.
+    private Vector2 moveVector, lookVector; //These are the vectors needed for detecting the direction the player wants to move and for detecting the direction the player want to look respectively.
     private Vector3 movementResult;
     public GameObject playerBody;
     public Camera playerCamera;
     private CharacterController playerController;
-    private float speed = 10f, rotationSpeed = 5f;
+    private float speed = 5f, rotationSpeed = 0.5f, pitch;
 
     void Start()
     {
@@ -22,22 +21,24 @@ public class PlayerScript : MonoBehaviour
     //{
         
     //}
-    public void OnMove(InputValue value)
+    public void OnMove(InputValue value) //This is called each time WASD (or else) is triggered
     {
-        moveVector = value.Get<Vector2>();
+        moveVector = value.Get<Vector2>(); // What's the resulting direction in a x,y plane the WASD (or else) results?
         Debug.Log("The vector is:" + value.Get<Vector2>());
     }
 
     public void OnLook(InputValue value)
     {
-        lookVector = value.Get<Vector2>();
+        pitch = Mathf.Clamp(pitch -lookVector.y, -65f, 65f); // Making sure the camera doesn't clip into the character's body or goes upside down...
+        lookVector = value.Get<Vector2>(); // What's the resulting direction in a x,y plane the mouse (or else) results for looking?
         Debug.Log("The vector is:" + value.Get<Vector2>());
-        playerCamera.transform.Rotate(-lookVector.y,0,0);
-        playerBody.transform.Rotate(0,lookVector.x,0);
+        playerCamera.transform.localRotation = Quaternion.Euler(pitch * rotationSpeed, 0f, 0f); // If the player want to see it's feet or the ceilling, the camera will change it's rotation
+        playerBody.transform.Rotate(0,lookVector.x * rotationSpeed,0); // If the player want to head to the left or the right, we apply it to the player itself, the camera will follow anyway
+        // We need to turn the whole body of the player in this case, not just the head, cause we consider that the player wants to change direction
     }
     private void FixedUpdate()
     {
-        movementResult = playerController.transform.right * moveVector.x + playerController.transform.forward * moveVector.y;
-        playerController.Move(speed * Time.deltaTime * movementResult);
+        movementResult = playerController.transform.right * moveVector.x + playerController.transform.forward * moveVector.y; // Defining the vector direction in the world we are
+        playerController.Move(speed * Time.deltaTime * movementResult); // Applying that vector while checking if there's an obstacle in the way. Prevent clipping through by the same occasion
     }
 }
