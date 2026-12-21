@@ -5,11 +5,12 @@ public class PlayerScript : MonoBehaviour
 {
 //variables
     private Vector2 moveVector, lookVector; //These are the vectors needed for detecting the direction the player wants to move and for detecting the direction the player want to look respectively.
-    private Vector3 movementResult;
+    private Vector3 movementResult, velocity;
     public GameObject playerBody;
     public Camera playerCamera;
     private CharacterController playerController;
-    private float speed = 5f, rotationSpeed = 0.5f, pitch;
+    private float speed = 5f, rotationSpeed = 0.5f, pitch, gravity = -9.81f;
+    private bool touchesGround;
 
     void Start()
     {
@@ -36,9 +37,29 @@ public class PlayerScript : MonoBehaviour
         playerBody.transform.Rotate(0,lookVector.x * rotationSpeed,0); // If the player want to head to the left or the right, we apply it to the player itself, the camera will follow anyway
         // We need to turn the whole body of the player in this case, not just the head, cause we consider that the player wants to change direction
     }
-    private void FixedUpdate()
+    private void Update()
     {
+        touchesGround = playerController.isGrounded;
+        if (touchesGround)
+        {
+            //Debug.Log(touchesGround + " & " + movementResult.y);
+            if ( velocity.y < -2f)
+            {
+                Debug.Log("Here!!!");
+                velocity.y = -2f;
+
+            }
+
+        }
+        else
+        {
+            velocity.y += gravity * Time.deltaTime;
+        }
+   
         movementResult = playerController.transform.right * moveVector.x + playerController.transform.forward * moveVector.y; // Defining the vector direction in the world we are
-        playerController.Move(speed * Time.deltaTime * movementResult); // Applying that vector while checking if there's an obstacle in the way. Prevent clipping through by the same occasion
+        Vector3 finalMovement = new Vector3(movementResult.x, velocity.y, movementResult.z);
+        playerController.Move(speed * Time.deltaTime * finalMovement); // Applying that vector while checking if there's an obstacle in the way. Prevent clipping through by the same occasion
+        //Debug.Log(velocity.y);
+        //playerController.Move(speed * Time.deltaTime * movementResult); 
     }
 }
